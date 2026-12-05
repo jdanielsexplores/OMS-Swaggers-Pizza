@@ -39,6 +39,7 @@
       <div class="row-item"><div class="grow">SMS alerts</div><%- integrations.sms ? badge('ok','On') : badge('pending','Off') %></div>
       <% if (!simple) { %><div class="row-item"><div class="grow">Ask Swaggers AI (Claude)</div><%- integrations.ai ? badge('ok','On') : badge('pending','Off') %></div><% } %>
       <div class="row-item"><div class="grow">Secure link (HTTPS)</div><%- integrations.https ? badge('ok','Yes') : badge('warn','No') %></div>
-      <p class="small muted">Email and SMS are set up in the server's <code>.env</code> file.</p></div>
+      <p class="small muted">Email and SMS are set up in the server's environment variables.</p>
+      <% if (can('settings.manage') && integrations.email) { %><form method="post" action="/admin/test-email"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn sm">Send test email to me</button></form><% } %></div>
   </div>
 </div>

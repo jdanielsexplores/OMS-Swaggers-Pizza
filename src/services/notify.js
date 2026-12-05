@@ -61,4 +61,11 @@ function once(key, fn) {
   return true;
 }
 
-module.exports = { notify, once, sendEmail, sendSms };
+// Admin "Send test email": unlike sendEmail, reports the error so the Owner can see what is wrong.
+async function sendTestEmail(to) {
+  if (!mailer) throw new Error('Email is not set up (SMTP_HOST is empty).');
+  if (!to) throw new Error('Your account has no email address.');
+  await mailer.sendMail({ from: config.smtp.from, to, subject: 'Test email from the Swaggers staff portal', text: `This is a test. If you can read it, email alerts from ${config.baseUrl} are working.` });
+}
+
+module.exports = { notify, once, sendEmail, sendSms, sendTestEmail };
