@@ -90,7 +90,7 @@ function loadUser(req, res, next) {
     can: (perm) => access.can(user, perm),
     roleLabel: access.roleLabel,
     flash: req.session?.flash || [],
-    config: { currency: config.currency, aiEnabled: !!config.anthropicKey, isProd: config.isProd },
+    config: { currency: config.currency, aiEnabled: !!config.anthropicKey, isProd: config.isProd, mvp: process.env.MVP_MENU !== 'false' },
     unread: user ? db.val('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL', user.id) : 0,
     criticalOpen: user ? db.val(`SELECT COUNT(*) FROM incidents WHERE severity = 'critical' AND status NOT IN ('resolved','closed') AND ${access.siteFilter(user, 'site_id')}`) : 0,
     pendingApprovals: user && access.can(user, 'approvals.decide') ? db.val("SELECT COUNT(*) FROM approvals WHERE status = 'pending'") : 0,
@@ -103,7 +103,6 @@ function loadUser(req, res, next) {
       tagline: db.setting('brand_tagline', 'Staff Portal'),
     },
     demoMode: db.setting('demo_mode', '0') === '1',
-    machinePortalUrl: db.setting('machine_portal_url', 'https://m.admin.mhtxg.weisao168.com/client/mobile/index.html#/home'),
     backHref: parentPath(req.path),
     initials: user ? user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() : '',
     serverNow: Date.now(),
@@ -144,6 +143,14 @@ function moduleGuard(req, res, next) {
   if (!hit || access.can(req.user, hit[1])) return next();
   return denied(req, next, hit[1]);
 }
+// MVP: complex modules are switched off by URL (code and data stay; set MVP_MENU=false to bring them back).
+const MVP_DISABLED = ['/customers', '/approvals', '/leave', '/leaderboard', '/payroll', '/training', '/handbook', '/assistant', '/finance', '/reports', '/readiness', '/access'];
+function mvpGuard(req, res, next) {
+  if (process.env.MVP_MENU === 'false') return next();
+  if (!MVP_DISABLED.some((p) => req.path === p || req.path.startsWith(p + '/'))) return next();
+  res.status(404);
+  res.page('error', 'Not found', { status: 404, message: 'That page does not exist.' });
+}
 function denied(req, next, perm) {
   require('../services/audit').security(req, 'access.denied', { details: { path: req.path, perm } });
   const err = new Error('You do not have access to this page. Ask your Operations Manager if you need it.');
@@ -177,4 +184,4 @@ const requirePerm = (...perms) => (req, res, next) => {
   return denied(req, next, perms.join('|'));
 };
 
-module.exports = { sessions, uploads, fileFor, csrf, loadUser, requireAuth, requirePerm, moduleGuard, suspendedReadOnly };
+module.exports = { sessions, uploads, fileFor, csrf, loadUser, requireAuth, requirePerm, moduleGuard, mvpGuard, suspendedReadOnly };

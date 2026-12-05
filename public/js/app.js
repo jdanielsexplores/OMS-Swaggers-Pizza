@@ -97,6 +97,7 @@ document.querySelectorAll('[data-since]').forEach((el) => {
 // ── Demo account quick-fill on the sign-in page ──
 document.querySelectorAll('[data-demo-user]').forEach((b) => b.addEventListener('click', () => {
   const f = b.closest('.card').querySelector('form');
+  f.querySelector('[name=role]').value = b.dataset.demoRole;
   f.querySelector('[name=email]').value = b.dataset.demoUser;
   f.querySelector('[name=password]').value = b.dataset.demoPass || '';
   f.requestSubmit ? f.requestSubmit() : f.submit();

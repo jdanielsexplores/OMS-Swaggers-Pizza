@@ -15,6 +15,11 @@
       <% if (typeof error !== 'undefined') { %><div class="flash error"><%= error %></div><% } %>
       <form method="post" action="/login" class="form">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div><label for="role">I am signing in as</label>
+          <select id="role" name="role" required>
+            <option value="" disabled <%= selectedRole ? '' : 'selected' %>>Select your role…</option>
+            <% for (const g of loginRoles) { %><option value="<%= g.key %>" <%= selectedRole === g.key ? 'selected' : '' %>><%= g.label %></option><% } %>
+          </select></div>
         <div><label for="email">Username, email or staff number</label><input id="email" name="email" type="text" autocomplete="username" autocapitalize="none" value="<%= email %>" required autofocus></div>
         <div><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
         <button class="btn primary lg block"><%- icon('login') %>Sign in</button>
@@ -23,7 +28,7 @@
         <hr>
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:13px">Demo accounts</b><span class="small muted">Password for all: <code><%= demo.password %></code></span></div>
         <div class="demo-grid">
-          <% for (const d of demo.users) { %><button type="button" data-demo-user="<%= d.username %>" data-demo-pass="<%= demo.password %>"><b><%= d.username %></b><span><%= roleLabel(d.role) %></span></button><% } %>
+          <% for (const d of demo.users) { %><button type="button" data-demo-user="<%= d.username %>" data-demo-role="<%= d.group %>" data-demo-pass="<%= demo.password %>"><b><%= d.username %></b><span><%= roleLabel(d.role) %></span></button><% } %>
         </div>
         <p class="small muted" style="margin:10px 0 0">Tap an account to sign in. Switch demo mode off in Admin → Settings before going live.</p>
       <% } else { %>

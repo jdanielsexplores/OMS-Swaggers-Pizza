@@ -7,7 +7,7 @@
   const dr = delta(todaySales.revenue, yesterday.revenue);
 %>
 <div class="page-head"><div><h1>Operations</h1><p>Live view of every site you manage · <%= fmtDate(sqlNow()) %> <%= nowTime() %></p></div>
-  <div class="actions"><a href="/reports/daily" class="btn">Daily report</a><a href="/tasks/new" class="btn primary"><%- icon('plus') %>Assign task</a></div></div>
+  <div class="actions"><a href="/tasks/new" class="btn primary"><%- icon('plus') %>Assign task</a></div></div>
 
 <div class="kpis">
   <div class="kpi"><div class="label">Revenue today</div><div class="value"><%= money(todaySales.revenue, 0) %></div><div class="sub"><%= dr == null ? '—' : (dr >= 0 ? '▲ ' : '▼ ') + Math.abs(dr).toFixed(0) + '% vs yesterday' %></div></div>
@@ -29,7 +29,6 @@
       <div style="margin:10px 0"><div style="display:flex;justify-content:space-between" class="small"><span><%= c.name %></span><b><%= pct(c.compliance) %></b></div>
       <div class="progress <%= v >= 90 ? 'ok' : v >= 60 ? 'warn' : 'bad' %>"><span style="width:<%= v %>%"></span></div></div>
     <% } %>
-    <% if (approvals.length) { %><hr><h4>Pending approvals</h4><ul class="list"><% for (const a of approvals) { %><li><div class="grow"><a href="/approvals/<%= a.id %>"><%= a.title %></a></div><%- badge(a.kind, titleCase(a.kind)) %></li><% } %></ul><% } %>
   </div>
 </div>
 

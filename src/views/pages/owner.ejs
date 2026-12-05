@@ -4,7 +4,6 @@
   <div class="actions">
     <div class="tabs" style="margin:0;border:0"><% for (const d of [7,30,90]) { %><a href="?days=<%= d %>" class="<%= d === days ? 'active' : '' %>"><%= d %> days</a><% } %></div>
     <form method="post" action="/owner/summary" class="inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn" <%= aiOn ? '' : 'title="Add ANTHROPIC_API_KEY to enable"' %>><%- icon('sparkles') %>AI brief</button></form>
-    <a class="btn" href="/reports">Reports</a>
   </div></div>
 
 <div class="kpis">
@@ -41,7 +40,7 @@
 
 <div class="grid g2" style="margin-top:16px">
   <div class="card">
-    <div class="card-head"><h3>Decisions waiting for you</h3><a href="/approvals" class="small">All approvals</a></div>
+    <div class="card-head"><h3>Decisions waiting for you</h3></div>
     <% if (!approvals.length) { %><div class="empty">No pending approvals.</div><% } %>
     <ul class="list"><% for (const a of approvals) { %><li><%- badge(a.required_role === 'owner' ? 'critical' : 'info', a.required_role === 'owner' ? 'Owner' : 'Manager') %><div class="grow"><a href="/approvals/<%= a.id %>"><b><%= a.title %></b></a><div class="small muted"><%= a.requester %> · <%= ago(a.created_at) %><%= a.amount ? ' · ' + money(a.amount) : '' %></div></div></li><% } %></ul>
   </div>
@@ -55,7 +54,7 @@
 </div>
 
 <div class="card flush" style="margin-top:16px">
-  <div class="card-head"><h3>Top staff performance</h3><a class="small" href="/leaderboard">Full leaderboard with filters →</a></div>
+  <div class="card-head"><h3>Top staff performance</h3></div>
   <div class="table-wrap"><table class="table responsive">
     <thead><tr><th>Staff</th><th class="num">Score</th><th class="num">Shifts</th><th class="num">Attendance</th><th class="num">Checklists</th><th class="num">Avg score</th><th class="num">Late (min)</th><th class="num">Overdue tasks</th><th class="num">Training</th></tr></thead>
     <tbody><% for (const s of scorecard) { %>
