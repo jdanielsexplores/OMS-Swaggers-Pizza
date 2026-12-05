@@ -32,5 +32,5 @@
 <div class="card"><h3>What happens next</h3>
   <ol class="small"><li>The right people are alerted instantly (Critical alerts also go by SMS/email).</li><li>A manager acknowledges and assigns a technician or owner.</li><li>The incident is tracked until it is fixed and verified.</li><li>If nobody acknowledges in time, it escalates to the Owner automatically.</li></ol>
   <h4>Response targets</h4><table class="table small"><% for (const [k, v] of Object.entries(SLA)) { %><tr><td><%- badge(k) %></td><td><%= v.label %></td></tr><% } %></table>
-  <p class="small">Customer complaint without a fault? Use <a href="/customers/new">Customer case</a>.</p></div>
+  <% if (enabled('/customers')) { %><p class="small">Customer complaint without a fault? Use <a href="/customers/new">Customer case</a>.</p><% } %></div>
 </div>

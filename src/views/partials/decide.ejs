@@ -1,0 +1,1 @@
+<% if (canDecide(a)) { %><form method="post" action="/approvals/<%= a.id %>" class="inline" style="display:flex;gap:6px"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn sm primary" name="decision" value="approve">Approve</button><button class="btn sm" name="decision" value="reject">Reject</button></form><% } %>

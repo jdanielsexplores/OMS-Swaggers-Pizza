@@ -59,8 +59,8 @@
 <% } %>
 
 <section id="training" class="grid g2" style="margin-top:18px">
-  <div class="card"><h3>Training record</h3>
+  <% if (enabled('/training')) { %><div class="card"><h3>Training record</h3>
     <table class="table"><thead><tr><th>Module</th><th>Quiz</th><th>Practical</th></tr></thead><tbody>
-    <% for (const t of training) { %><tr><td><a href="/training/<%= t.code %>"><%= t.title %></a></td><td><%- t.quiz_passed ? badge('ok', t.quiz_score + '%') : t.attempts ? badge('failed', t.quiz_score + '%') : badge('pending','Not taken') %></td><td><%- t.practical_passed ? badge('ok','Passed') : t.practical_passed === 0 ? badge('failed','Retrain') : '—' %></td></tr><% } %></tbody></table></div>
+    <% for (const t of training) { %><tr><td><a href="/training/<%= t.code %>"><%= t.title %></a></td><td><%- t.quiz_passed ? badge('ok', t.quiz_score + '%') : t.attempts ? badge('failed', t.quiz_score + '%') : badge('pending','Not taken') %></td><td><%- t.practical_passed ? badge('ok','Passed') : t.practical_passed === 0 ? badge('failed','Retrain') : '—' %></td></tr><% } %></tbody></table></div><% } %>
   <div class="card"><h3>Acknowledgements</h3><% for (const a of acks) { %><div class="row-item"><span class="ico"><%- icon('check') %></span><div class="grow"><b><%= titleCase(a.document) %> v<%= a.version %></b><div class="small muted">signed "<%= a.signature %>" · <%= fmtDate(a.signed_at) %></div></div></div><% } %><% if (!acks.length) { %><p class="small muted">None signed.</p><% } %></div>
 </section>

@@ -1,5 +1,5 @@
 <div class="page-head"><div><h1>Attendance</h1><p>Clock-in and clock-out use <b>server time</b> (Africa/Accra) and are checked against each site's geofence on the server. Lateness and overtime are calculated by one rules engine.</p></div>
-  <div class="actions"><a class="btn" href="/leave">Leave &amp; late permission</a></div></div>
+  <div class="actions"><% if (enabled('/leave')) { %><a class="btn" href="/leave">Leave &amp; late permission</a><% } %></div></div>
 
 <div class="kpis">
   <div class="kpi"><span class="chip"><%- icon('calendar') %></span><div class="label">My attendance (month)</div><div class="value"><%= myMonth.scheduled ? Math.round(myMonth.worked / myMonth.scheduled * 100) + '%' : '—' %></div><div class="sub"><%= myMonth.worked %>/<%= myMonth.scheduled %> scheduled days</div></div>

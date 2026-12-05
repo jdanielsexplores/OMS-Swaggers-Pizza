@@ -1,4 +1,4 @@
-<div class="page-head"><div><h1><%= run.tpl_name %></h1><p><%= run.site_name %> · <%= run.machine_code || 'No machine' %> · <%= run.user_name %> · <%= fmtDate(run.run_date) %><% if (run.sop_code) { %> · <a href="/handbook/<%= run.sop_code %>" target="_blank">Read <%= run.sop_code %></a><% } %></p></div>
+<div class="page-head"><div><h1><%= run.tpl_name %></h1><p><%= run.site_name %> · <%= run.machine_code || 'No machine' %> · <%= run.user_name %> · <%= fmtDate(run.run_date) %><% if (run.sop_code) { %> · <% if (enabled('/handbook')) { %><a href="/handbook/<%= run.sop_code %>" target="_blank">Read <%= run.sop_code %></a><% } else { %><%= run.sop_code %><% } %><% } %></p></div>
   <div class="actions"><%- badge(run.status) %><% if (run.score != null) { %><span class="badge <%= run.failed_count ? 'warn' : 'ok' %>"><%= run.score %>%</span><% } %></div></div>
 <% if (run.tpl_desc) { %><div class="callout"><%= run.tpl_desc %></div><% } %>
 <% if (editable) { %>

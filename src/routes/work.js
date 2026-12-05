@@ -90,7 +90,7 @@ r.post('/approvals/:id', requirePerm('approvals.decide'), (req, res) => {
     audit(req, `approval.${req.body.decision}`, 'approvals', req.params.id, req.body.notes);
     req.flash('success', `Decision recorded: ${req.body.decision === 'approve' ? 'approved' : 'rejected'}.`);
   } catch (e) { req.flash('error', e.message); }
-  res.redirect('/approvals');
+  res.back(`/approvals/${Number(req.params.id)}`);
 });
 r.post('/approvals', (req, res) => {
   const b = req.body;

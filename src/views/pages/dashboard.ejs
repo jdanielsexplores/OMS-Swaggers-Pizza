@@ -7,7 +7,7 @@
   const dr = delta(todaySales.revenue, yesterday.revenue);
 %>
 <div class="page-head"><div><h1>Operations</h1><p>Live view of every site you manage · <%= fmtDate(sqlNow()) %> <%= nowTime() %></p></div>
-  <div class="actions"><a href="/tasks/new" class="btn primary"><%- icon('plus') %>Assign task</a></div></div>
+  <div class="actions"><% if (can('tasks.assign')) { %><a href="/tasks/new" class="btn primary"><%- icon('plus') %>Assign task</a><% } %></div></div>
 
 <div class="kpis">
   <div class="kpi"><div class="label">Revenue today</div><div class="value"><%= money(todaySales.revenue, 0) %></div><div class="sub"><%= dr == null ? '—' : (dr >= 0 ? '▲ ' : '▼ ') + Math.abs(dr).toFixed(0) + '% vs yesterday' %></div></div>

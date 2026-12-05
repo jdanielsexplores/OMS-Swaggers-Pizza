@@ -85,6 +85,8 @@ function loadUser(req, res, next) {
     icon,
     pageUrl: require('../lib/paging').pageUrl,
     user,
+    canDecide: (a) => !!user && a.status === 'pending' && require('../services/approvals').canDecide(user, a),
+    enabled: (prefix) => process.env.MVP_MENU === 'false' || !MVP_DISABLED.includes(prefix),
     path: req.path,
     query: req.query,
     can: (perm) => access.can(user, perm),
@@ -147,6 +149,8 @@ function moduleGuard(req, res, next) {
 const MVP_DISABLED = ['/customers', '/approvals', '/leave', '/leaderboard', '/payroll', '/training', '/handbook', '/assistant', '/finance', '/reports', '/readiness', '/access'];
 function mvpGuard(req, res, next) {
   if (process.env.MVP_MENU === 'false') return next();
+  // Still open in MVP: a single approval (view + decide), and the refunds list so approved refunds can be paid.
+  if (/^\/approvals\/\d+$/.test(req.path) || req.path === '/customers/refunds' || /^\/customers\/refunds\/\d+\/pay$/.test(req.path)) return next();
   if (!MVP_DISABLED.some((p) => req.path === p || req.path.startsWith(p + '/'))) return next();
   res.status(404);
   res.page('error', 'Not found', { status: 404, message: 'That page does not exist.' });

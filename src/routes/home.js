@@ -89,7 +89,7 @@ r.get('/dashboard', requirePerm('dashboard.ops'), (req, res) => {
     WHERE sh.shift_date = ? AND sh.start_time <= ? AND sh.status = 'scheduled' AND NOT EXISTS (SELECT 1 FROM attendance a WHERE a.shift_id = sh.id) AND ${access.siteFilter(u, 'sh.site_id')}`, d, nowTime());
   for (const s of notIn) attention.push({ level: 'warn', text: `${s.name} not clocked in`, sub: `${s.site_name} · due ${s.start_time}`, link: '/attendance' });
   const reviewQ = db.val(`SELECT COUNT(*) FROM checklist_runs WHERE status = 'submitted' AND failed_count > 0 AND ${access.siteFilter(u, 'site_id')}`);
-  if (reviewQ) attention.push({ level: 'info', text: `${reviewQ} checklist(s) with failed items to review`, sub: 'Confirm corrective action', link: '/checklists/review' });
+  if (reviewQ && access.can(u, 'checklists.review')) attention.push({ level: 'info', text: `${reviewQ} checklist(s) with failed items to review`, sub: 'Confirm corrective action', link: '/checklists/review' });
   for (const m of db.all("SELECT * FROM machines WHERE status != 'decommissioned' AND last_service_on IS NOT NULL AND date(last_service_on, '+' || service_interval_days || ' days') <= date('now')")) {
     if (ids.includes(m.site_id)) attention.push({ level: 'info', text: `Service due: ${m.code}`, sub: `Last serviced ${m.last_service_on}`, link: `/machines/${m.id}` });
   }
