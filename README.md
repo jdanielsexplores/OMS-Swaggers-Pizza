@@ -80,7 +80,7 @@ Alerts appear in-app; **Critical** alerts also go by email (SMTP) and SMS (webho
 
 One Railway service runs everything (pages, logic and the `/api/v1` machine API). SQLite, uploads and backups live on a Railway **volume** mounted at `/data`. Keep **one replica** — SQLite is a single-writer database.
 
-**Live:** project `swaggers-oms`, environment `production`, region Europe West (`ams`), https://swaggers-oms-production.up.railway.app
+**Live:** project `swaggers-oms`, environment `production`, region Europe West (`ams`), **https://staff.swaggerspizza.com** (the original `https://swaggers-oms-production.up.railway.app` address also works)
 
 The service and volume are defined in code in [`.railway/railway.ts`](.railway/railway.ts) (Dockerfile build, `/healthz` health check, restart on failure, one replica, 500 MB volume at `/data`). Variables are **not** in that file.
 
@@ -101,7 +101,8 @@ Variables already set on Railway (change with `railway variables --set KEY=value
 - **Never set `SEED_PASSWORD` in production.** The first start prints the Owner's one-time password in the deploy log (`railway logs`); you must change it at first sign-in.
 - **Email (Resend over SMTP):** `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, `SMTP_PASS=<Resend API key>`, `SMTP_FROM="Swaggers Pizza Ops <ops@yourdomain>"` (the domain must be verified in Resend).
 - `RAILWAY_RUN_UID=0` lets the app write to the volume (Railway mounts volumes as root).
-- Custom domain later: `railway domain staff.swaggerspizza.com`, add the CNAME Railway shows, then update `BASE_URL`.
+- **Custom domain (done):** `railway domain staff.swaggerspizza.com`. DNS is hosted at Vercel with two records: a `CNAME` `staff` → the target Railway shows, and a `TXT` `_railway-verify.staff` with Railway's verification value (`railway domain status staff.swaggerspizza.com` shows both). `BASE_URL` is set to `https://staff.swaggerspizza.com`.
+- **Email:** the Resend domain `swaggerspizza.com` is verified; `SMTP_PASS` holds the Resend API key (never commit it). Check email from the portal: Admin & Settings → Send test email to me.
 
 ## Deploying to staff.swaggerspizza.com (own server)
 
