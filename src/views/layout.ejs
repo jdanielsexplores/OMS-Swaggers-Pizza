@@ -20,6 +20,7 @@
 <% if (!user) { %>
   <%- body %>
 <% } else {
+  const MVP_MENU = process.env.MVP_MENU !== 'false'; // MVP: hide secondary modules from the menu (they still work by URL). Set MVP_MENU=false to show all.
   const nav = [
     { group: 'Workspace' },
     { href: '/', label: 'Staff Home', icon: 'home' },
@@ -30,30 +31,29 @@
     { href: '/tasks', label: 'Tasks', icon: 'task' },
     { group: 'Operations' },
     { href: '/machines', label: 'Machines', icon: 'machine', perm: 'machines.view' },
-    { href: machinePortalUrl, label: 'Machine Portal', icon: 'monitor', perm: 'machine_portal.open', external: true },
     { href: '/sales', label: 'Sales & Cash-up', icon: 'cash', perm: 'sales.view' },
     { href: '/stock', label: 'Stock & Food Safety', icon: 'box', perm: 'stock.use' },
-    { href: '/customers', label: 'Customers', icon: 'heart', perm: 'customers.use' },
-    { href: '/approvals', label: 'Approvals', icon: 'stamp', count: pendingApprovals },
+    { href: '/customers', label: 'Customers', icon: 'heart', perm: 'customers.use' , more: true },
+    { href: '/approvals', label: 'Approvals', icon: 'stamp', count: pendingApprovals , more: true },
     { group: 'People' },
     { href: '/attendance', label: 'Attendance', icon: 'clock' },
     { href: '/roster', label: 'Roster', icon: 'calendar', perm: 'roster.view' },
-    { href: '/leave', label: 'Leave & Permissions', icon: 'flag' },
-    { href: '/leaderboard', label: 'Leaderboard', icon: 'trophy', perm: 'leaderboard.view' },
-    { href: '/payroll', label: 'Payroll', icon: 'banknote', perm: 'payroll.manage' },
-    { href: '/payroll/my', label: 'My Payslips', icon: 'banknote', hideIf: 'payroll.manage' },
-    { href: '/users', label: 'Staff', icon: 'users', perm: 'users.manage' },
-    { href: '/training', label: 'Training', icon: 'grad', perm: 'training.use' },
-    { href: '/handbook', label: 'Handbook & SOPs', icon: 'book', perm: 'handbook.view' },
-    { href: '/assistant', label: 'Ask Swaggers', icon: 'sparkles', perm: 'assistant.use' },
+    { href: '/leave', label: 'Leave & Permissions', icon: 'flag' , more: true },
+    { href: '/leaderboard', label: 'Leaderboard', icon: 'trophy', perm: 'leaderboard.view' , more: true },
+    { href: '/payroll', label: 'Payroll', icon: 'banknote', perm: 'payroll.manage' , more: true },
+    { href: '/payroll/my', label: 'My Payslips', icon: 'banknote', hideIf: 'payroll.manage' , more: true },
+    { href: '/users', label: 'Staff & Roles', icon: 'users', perm: 'users.manage' },
+    { href: '/training', label: 'Training', icon: 'grad', perm: 'training.use' , more: true },
+    { href: '/handbook', label: 'Handbook & SOPs', icon: 'book', perm: 'handbook.view' , more: true },
+    { href: '/assistant', label: 'Ask Swaggers', icon: 'sparkles', perm: 'assistant.use' , more: true },
     { group: 'Business' },
-    { href: '/finance', label: 'Finance', icon: 'wallet', perm: 'finance.view' },
-    { href: '/reports', label: 'Reports', icon: 'chart', perm: 'reports.view' },
-    { href: '/sites', label: 'Sites & Expansion', icon: 'map', perm: 'sites.view' },
-    { href: '/readiness', label: 'Launch Readiness', icon: 'rocket', perm: 'readiness.manage' },
-    { href: '/access', label: 'Access & Roles', icon: 'key', perm: 'access.manage' },
+    { href: '/finance', label: 'Finance', icon: 'wallet', perm: 'finance.view' , more: true },
+    { href: '/reports', label: 'Reports', icon: 'chart', perm: 'reports.view' , more: true },
+    { href: '/sites', label: 'Sites', icon: 'map', perm: 'sites.manage' },
+    { href: '/readiness', label: 'Launch Readiness', icon: 'rocket', perm: 'readiness.manage' , more: true },
+    { href: '/access', label: 'Access & Roles', icon: 'key', perm: 'access.manage' , more: true },
     { href: '/admin', label: 'Admin & Settings', icon: 'settings', perm: 'audit.view' },
-  ].filter((n) => (!n.perm || can(n.perm)) && !(n.hideIf && can(n.hideIf)));
+  ].filter((n) => (!n.perm || can(n.perm)) && !(n.hideIf && can(n.hideIf)) && !(MVP_MENU && n.more));
   const isActive = (href) => href === '/' ? path === '/' : path === href || path.startsWith(href + '/');
   const cleaned = nav.filter((n, i) => !n.group || (nav[i + 1] && !nav[i + 1].group));
 %>
@@ -100,7 +100,7 @@
   <a href="/checklists" class="<%= path.startsWith('/checklists') ? 'active' : '' %>"><%- icon('check') %>Checklists</a>
   <a href="/report" class="report"><%- icon('alert') %>Report</a>
   <a href="/attendance" class="<%= path.startsWith('/attendance') ? 'active' : '' %>"><%- icon('clock') %>Attendance</a>
-  <a href="/assistant" class="<%= path.startsWith('/assistant') ? 'active' : '' %>"><%- icon('sparkles') %>Ask</a>
+  <a href="/tasks" class="<%= path.startsWith('/tasks') ? 'active' : '' %>"><%- icon('task') %>Tasks</a>
 </nav>
 <% } %>
 <script src="/js/app.js?v=5"></script>

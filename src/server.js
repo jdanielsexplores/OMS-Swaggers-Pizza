@@ -62,6 +62,7 @@ app.use(require('./routes/auth'));
 app.use(mw.requireAuth);
 app.use(mw.suspendedReadOnly);
 app.use(mw.moduleGuard);
+app.use(mw.mvpGuard);
 app.use('/uploads', express.static(config.uploadDir, { maxAge: '1d' }));
 for (const r of ['home', 'sites', 'people', 'hr', 'checklists', 'incidents', 'stock', 'sales', 'customers', 'work', 'finance', 'knowledge', 'reports', 'admin', 'assistant']) {
   app.use(require(`./routes/${r}`));

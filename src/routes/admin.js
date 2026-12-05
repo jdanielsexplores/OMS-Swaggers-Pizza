@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const db = require('../db');
 const config = require('../config');
 const approvals = require('../services/approvals');
-const { audit } = require('../services/audit');
+const { audit, security } = require('../services/audit');
+const access = require('../services/access');
 const { requirePerm } = require('../middleware');
 const { toNum, pick } = require('../lib/util');
 const { paginate, filters, F } = require('../lib/paging');
@@ -18,7 +19,6 @@ const SETTINGS = [
     ['brand_color', 'Brand colour', 'color'],
     ['support_phone', 'Customer support phone', 'text'],
     ['currency', 'Currency code', 'text', 'Shown on money values (e.g. GHS).'],
-    ['machine_portal_url', 'Supplier machine portal link', 'url', 'Opened from Sales & Cash-up and each machine page.'],
   ]],
   ['Attendance & geofence', [
     ['geofence_mode', 'Geofence', 'select:enforce|warn|off', 'Enforce = staff must be inside the site radius to clock in/out (checked on the server).'],
@@ -55,12 +55,36 @@ const SETTINGS = [
   ]],
 ];
 const SETTING_KEYS = SETTINGS.flatMap(([, list]) => list.map(([k]) => k));
+// MVP: a short, standard settings page. The full list above is still used when MVP_MENU=false.
+const SIMPLE_SETTINGS = [
+  ['Company', [
+    ['business_name', 'Business name', 'text'],
+    ['brand_tagline', 'Portal subtitle', 'text'],
+    ['brand_color', 'Brand colour', 'color'],
+    ['support_phone', 'Support phone', 'text'],
+    ['currency', 'Currency code', 'text', 'e.g. GHS'],
+  ]],
+  ['Attendance', [
+    ['geofence_mode', 'Location check at clock-in', 'select:enforce|warn|off', 'Enforce = must be at the site.'],
+    ['geofence_default_radius_m', 'Site radius (metres)', 'number'],
+    ['late_grace_minutes', 'Late after (minutes)', 'number'],
+    ['standard_work_hours', 'Working day (hours)', 'number'],
+  ]],
+  ['Food safety', [
+    ['temp_min', 'Storage temperature min (°C)', 'number'],
+    ['temp_max', 'Storage temperature max (°C)', 'number'],
+  ]],
+  ['Sign-in', [
+    ['demo_mode', 'Show demo accounts on the sign-in page', 'yesno', 'Turn off before going live.'],
+  ]],
+];
+const mvp = () => process.env.MVP_MENU !== 'false';
 
 r.get('/admin', requirePerm('audit.view'), (req, res) => {
   const dbSize = fs.existsSync(config.dbPath) ? fs.statSync(config.dbPath).size : 0;
   const backups = fs.existsSync(config.backupDir) ? fs.readdirSync(config.backupDir).sort().reverse().slice(0, 5) : [];
   res.page('admin', 'Admin & Settings', {
-    SETTINGS, values: Object.fromEntries(SETTING_KEYS.map((k) => [k, db.setting(k, '')])),
+    SETTINGS: mvp() ? SIMPLE_SETTINGS : SETTINGS, simple: mvp(), values: Object.fromEntries(SETTING_KEYS.map((k) => [k, db.setting(k, '')])),
     stats: db.get('SELECT (SELECT COUNT(*) FROM users WHERE active=1) users, (SELECT COUNT(*) FROM sites) sites, (SELECT COUNT(*) FROM machines) machines, (SELECT COUNT(*) FROM sales) sales, (SELECT COUNT(*) FROM checklist_runs) runs, (SELECT COUNT(*) FROM audit_log) audits'),
     dbSize, backups, lastBackup: db.setting('last_backup_at'),
     integrations: { email: !!config.smtp, sms: !!config.smsWebhook, ai: !!config.anthropicKey, https: config.baseUrl.startsWith('https') },
@@ -161,6 +185,30 @@ r.post('/admin/vendors', requirePerm('vendors.manage'), (req, res) => {
   if (req.body.id) db.update('vendors', Number(req.body.id), data); else db.insert('vendors', data);
   audit(req, 'vendor.saved', 'vendors', toNum(req.body.id), data);
   res.redirect('/admin/vendors');
+});
+
+// ── User access: Owner ticks which modules each person can use ──
+r.get('/admin/access', requirePerm('access.manage'), (req, res) => {
+  const users = db.all("SELECT * FROM users WHERE active = 1 AND role != 'owner' ORDER BY name");
+  res.page('admin-access', 'User access', {
+    users, modules: access.MODULE_ACCESS,
+    has: (u, m) => access.hasModule(u, m),
+  });
+});
+
+r.post('/admin/access', requirePerm('access.manage'), (req, res) => {
+  const all = {};
+  db.tx(() => {
+    for (const u of db.all("SELECT * FROM users WHERE active = 1 AND role != 'owner'")) {
+      const keys = [].concat(req.body[`m:${u.id}`] || []);
+      const changes = access.setModules(u, keys);
+      if (Object.keys(changes).length) all[u.email || u.username] = changes;
+    }
+  });
+  security(req, 'permission.changed', { details: all });
+  audit(req, 'access.modules', 'users', null, all);
+  req.flash('success', 'Access saved.');
+  res.redirect('/admin/access');
 });
 
 module.exports = r;

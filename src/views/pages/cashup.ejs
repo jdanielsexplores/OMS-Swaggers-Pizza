@@ -1,7 +1,6 @@
 <div class="grid g3">
 <div class="card span2">
-  <div class="card-head"><div><div class="eyebrow">SOP-18 · Daily cash-up</div><h2 style="margin:4px 0 0">Record figures from the machine portal</h2></div>
-    <% if (can('machine_portal.open')) { %><a class="btn" href="<%= machinePortalUrl %>" target="_blank" rel="noopener"><%- icon('monitor') %>Open portal ↗</a><% } %></div>
+  <div class="card-head"><div><div class="eyebrow">SOP-18 · Daily cash-up</div><h2 style="margin:4px 0 0">Record daily figures</h2></div></div>
   <form method="get" class="form-row" style="margin-bottom:16px">
     <div><label>Machine</label><select name="machine" data-autosubmit><% for (const x of machines) { %><option value="<%= x.id %>" <%= selected(m && m.id, x.id) %>><%= x.code %><%= x.supplier_device_no ? ' (' + x.supplier_device_no + ')' : '' %> — <%= x.site_name %></option><% } %></select></div>
     <div><label>Business date</label><input type="date" name="date" value="<%= date %>" max="<%= today() %>" data-autosubmit></div>

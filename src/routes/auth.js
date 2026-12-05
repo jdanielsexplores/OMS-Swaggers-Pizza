@@ -9,22 +9,27 @@ const { sqlNow, addMinutes } = require('../lib/util');
 const r = express.Router();
 const loginLimiter = rateLimit({ windowMs: 15 * 60000, limit: 30, standardHeaders: true, legacyHeaders: false });
 
+const { LOGIN_ROLES } = require('../services/access');
+const groupOf = (role) => LOGIN_ROLES.find((g) => g.roles.includes(role))?.key || 'staff';
+
 function demoAccounts() {
   if (db.setting('demo_mode', '0') !== '1') return null;
   return {
     password: db.setting('demo_password', ''),
-    users: db.all("SELECT username, name, role FROM users WHERE username IS NOT NULL AND active = 1 ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'ops_manager' THEN 1 WHEN 'supervisor' THEN 2 WHEN 'sales_rep' THEN 3 WHEN 'stock_staff' THEN 4 WHEN 'accounts' THEN 5 ELSE 6 END, username"),
+    users: db.all("SELECT username, name, role FROM users WHERE username IS NOT NULL AND active = 1 ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'ops_manager' THEN 1 WHEN 'supervisor' THEN 2 WHEN 'sales_rep' THEN 3 WHEN 'stock_staff' THEN 4 WHEN 'accounts' THEN 5 ELSE 6 END, username").map((u) => ({ ...u, group: groupOf(u.role) })),
   };
 }
 
 r.get('/login', (req, res) => {
   if (req.user) return res.redirect('/');
-  res.page('login', 'Sign in', { email: '', demo: demoAccounts(), timedOut: req.query.timeout === '1' });
+  res.page('login', 'Sign in', { email: '', loginRoles: LOGIN_ROLES, selectedRole: '', demo: demoAccounts(), timedOut: req.query.timeout === '1' });
 });
 
 r.post('/login', loginLimiter, (req, res) => {
   const id = String(req.body.email || '').trim().toLowerCase();
-  const fail = (msg) => { res.status(401); res.page('login', 'Sign in', { email: id, error: msg, demo: demoAccounts() }); };
+  const selectedRole = String(req.body.role || '');
+  const fail = (msg) => { res.status(401); res.page('login', 'Sign in', { email: id, loginRoles: LOGIN_ROLES, selectedRole, error: msg, demo: demoAccounts() }); };
+  if (!LOGIN_ROLES.some((g) => g.key === selectedRole)) return fail('Please choose your role.');
   // Database-backed brute-force protection per IP (PRD: max 5 attempts / 15 min per account, plus IP throttle).
   const ipFails = db.val("SELECT COUNT(*) FROM security_log WHERE event = 'login.failed' AND ip = ? AND created_at >= datetime('now','-15 minutes')", req.ip);
   if (ipFails >= 20) { security(req, 'login.blocked_ip', { identifier: id }); return fail('Too many failed sign-ins from this device. Wait 15 minutes.'); }
@@ -36,6 +41,11 @@ r.post('/login', loginLimiter, (req, res) => {
     db.update('users', u.id, { failed_logins: n, locked_until: n >= 5 ? addMinutes(new Date(), 15) : null });
     security(req, n >= 5 ? 'lockout' : 'login.failed', { userId: u.id, identifier: id, details: { attempt: n } });
     return fail(n >= 5 ? 'Too many attempts — account locked for 15 minutes.' : `Username or password is incorrect. ${5 - n} attempt(s) left before a 15-minute lock.`);
+  }
+  // The chosen role must match the account's real role (same generic message, so roles can't be probed).
+  if (groupOf(u.role) !== selectedRole) {
+    security(req, 'login.role_mismatch', { userId: u.id, identifier: id, details: `chose ${selectedRole}` });
+    return fail('Username, role or password is incorrect.');
   }
   req.session.regenerate((err) => {
     if (err) throw err;

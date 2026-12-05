@@ -1,0 +1,17 @@
+<div class="page-head"><div><h1>User access</h1><p>Tick the modules each person can use. A person's role sets their starting access; your ticks override it for that person only. Home, Tasks and Attendance are always available. The Owner always has everything.</p></div>
+  <div class="actions"><a class="btn" href="/admin">Back to Admin</a><a class="btn" href="/users">Staff &amp; Roles</a></div></div>
+<% if (!users.length) { %><div class="empty">No staff yet. Add people in Staff &amp; Roles first.</div><% } else { %>
+<form method="post" action="/admin/access" class="card">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="table-wrap"><table class="table perm-table">
+    <thead><tr><th>Person</th><% for (const m of modules) { %><th class="center"><%= m.label %></th><% } %></tr></thead>
+    <tbody>
+      <% for (const u of users) { %><tr>
+        <td><b><%= u.name %></b><div class="small muted"><%= roleLabel(u.role) %><%= u.status === 'suspended' ? ' · suspended' : '' %></div></td>
+        <% for (const m of modules) { %><td class="center"><input type="checkbox" name="m:<%= u.id %>" value="<%= m.key %>" aria-label="<%= m.label %> for <%= u.name %>" <%= has(u, m) ? 'checked' : '' %>></td><% } %>
+      </tr><% } %>
+    </tbody>
+  </table></div>
+  <div class="actions" style="margin-top:14px"><button class="btn primary lg">Save access</button></div>
+</form>
+<% } %>

@@ -34,7 +34,11 @@ class Client {
   }
   async login(email) {
     await this.get('/login');
-    const r = await this.post('/login', { email, password: PW });
+    // The sign-in form needs the simple role: look it up from the account.
+    const { LOGIN_ROLES } = require('../src/services/access');
+    const real = db.val('SELECT role FROM users WHERE lower(email) = ?', email.toLowerCase());
+    const role = LOGIN_ROLES.find((g) => g.roles.includes(real))?.key || 'staff';
+    const r = await this.post('/login', { email, password: PW, role });
     assert.equal(r.status, 302, `login ${email}`);
     await this.get('/');
     return this;
@@ -268,7 +272,7 @@ async function main() {
   await assert.rejects(() => kofi.post('/admin/settings', { temp_max: '99' }));
   assert.notEqual(db.setting('temp_max'), '99');
   const intruder = new Client(); await intruder.get('/login');
-  for (let i = 0; i < 5; i++) await intruder.req('/login', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ _csrf: intruder.csrf, email: 'yaw@swaggerspizza.com', password: 'wrong' }) });
+  for (let i = 0; i < 5; i++) await intruder.req('/login', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ _csrf: intruder.csrf, email: 'yaw@swaggerspizza.com', password: 'wrong', role: 'staff' }) });
   assert(db.val("SELECT locked_until FROM users WHERE email = 'yaw@swaggerspizza.com'"));
   db.run("UPDATE users SET locked_until = NULL, failed_logins = 0 WHERE email = 'yaw@swaggerspizza.com'");
   assert(db.get("SELECT 1 FROM security_log WHERE event = 'lockout'"));

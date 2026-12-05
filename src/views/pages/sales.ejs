@@ -1,7 +1,7 @@
 <%- CHART_JS %>
 <div class="page-head"><div><h1>Sales &amp; Cash-up</h1><p>Live sales come from the supplier's machine portal. Each day, record every machine's figures from it here, attach a screenshot, and Accounts reconciles them with Mobile Money settlements.</p></div>
   <div class="actions">
-    <% if (can('machine_portal.open')) { %><a class="btn" href="<%= machinePortalUrl %>" target="_blank" rel="noopener"><%- icon('monitor') %>Open machine portal ↗</a><% } %>
+    
     <a class="btn <%= openPE ? '' : '' %>" href="/payments">Payment exceptions <% if (openPE) { %><span class="badge bad"><%= openPE %></span><% } %></a>
     <% if (can('sales.record')) { %><a class="btn primary" href="/sales/cashup"><%- icon('plus') %>Record cash-up</a><% } %>
   </div></div>

@@ -40,7 +40,6 @@ const CATALOG = [
     ['sales.view', 'View sales & cash-ups', [...MGMT, 'supervisor', 'accounts']],
     ['sales.record', 'Record daily cash-up from machine portal', [...MGMT, 'supervisor', 'accounts']],
     ['payments.manage', 'Verify cash-ups, resolve payment exceptions', [...MGMT, 'accounts']],
-    ['machine_portal.open', 'Open supplier machine portal link', [...MGMT, 'supervisor', 'accounts', 'technician']],
   ] },
   { module: 'Customers', perms: [
     ['customers.use', 'Record customer cases', ALL],
@@ -128,6 +127,55 @@ const sitesFor = (user) => db.all(`SELECT * FROM sites WHERE ${siteFilter(user, 
 const machinesFor = (user) => db.all(`SELECT m.*, s.name AS site_name FROM machines m LEFT JOIN sites s ON s.id = m.site_id WHERE ${siteFilter(user, 'm.site_id')} AND m.status != 'decommissioned' ORDER BY s.name, m.code`);
 const canSite = (user, siteId) => seesAllSites(user) || siteIds(user).includes(Number(siteId));
 const roleLabel = (r) => ROLES[r]?.label || r;
+
+// Simple roles used on the sign-in page and the staff forms, mapped to the detailed roles stored in the database.
+const LOGIN_ROLES = [
+  { key: 'owner', label: 'Owner', roles: ['owner'] },
+  { key: 'manager', label: 'Manager', roles: ['ops_manager'] },
+  { key: 'supervisor', label: 'Supervisor', roles: ['supervisor'] },
+  { key: 'staff', label: 'Staff', roles: ['sales_rep', 'stock_staff', 'accounts', 'technician'] },
+];
+// Modules the Owner can switch on/off per person (Admin → User access). Each module is a bundle of permissions;
+// ticking it grants them all, unticking denies them. Matching the role default stores no override at all.
+const MODULE_ACCESS = [
+  { key: 'dashboard', label: 'Operations', perms: ['dashboard.ops'] },
+  { key: 'owner', label: "Owner's View", perms: ['dashboard.owner'] },
+  { key: 'checklists', label: 'Checklists', perms: ['checklists.use'] },
+  { key: 'incidents', label: 'Incidents', perms: ['incidents.view'] },
+  { key: 'machines', label: 'Machines', perms: ['machines.view'] },
+  { key: 'sales', label: 'Sales & Cash-up', perms: ['sales.view', 'sales.record'] },
+  { key: 'stock', label: 'Stock', perms: ['stock.use'] },
+  { key: 'roster', label: 'Roster', perms: ['roster.view'] },
+  { key: 'users', label: 'Staff & Roles', perms: ['users.manage'] },
+  { key: 'sites', label: 'Sites', perms: ['sites.manage'] },
+  { key: 'admin', label: 'Admin & Settings', perms: ['audit.view'] },
+];
+const roleHas = (role, perm) => !!load().roles[role]?.has(perm);
+const hasModule = (user, m) => m.perms.every((p) => can(user, p));
+// Save one person's module ticks. Only touches the permissions listed above; other overrides stay.
+function setModules(user, enabledKeys) {
+  const changes = {};
+  for (const m of MODULE_ACCESS) {
+    const want = enabledKeys.includes(m.key);
+    for (const perm of m.perms) {
+      db.run('DELETE FROM user_permissions WHERE user_id = ? AND perm = ?', user.id, perm);
+      if (want !== roleHas(user.role, perm)) {
+        db.run('INSERT INTO user_permissions(user_id, perm, effect) VALUES (?,?,?)', user.id, perm, want ? 'grant' : 'deny');
+        changes[perm] = want ? 'grant' : 'deny';
+      }
+    }
+  }
+  invalidate();
+  return changes;
+}
+
+// Role choices an actor may assign: Owner any; everyone else only roles below their own. A person's existing detailed role stays selectable.
+function roleOptions(actor, current) {
+  const lvl = (r) => ROLES[r]?.level || 0;
+  const opts = LOGIN_ROLES.map((g) => ({ value: g.roles[0], label: g.label }));
+  if (current && !opts.some((o) => o.value === current)) opts.push({ value: current, label: roleLabel(current) });
+  return opts.filter((o) => o.value === current || actor.role === 'owner' || lvl(o.value) < lvl(actor.role));
+}
 const usersByRole = (...roles) => db.all(`SELECT * FROM users WHERE active = 1 AND role IN (${roles.map(() => '?').join(',')})`, ...roles);
 
-module.exports = { CATALOG, PERM_LIST, DEFAULTS, can, invalidate, ensureDefaults, seesAllSites, siteIds, siteFilter, sitesFor, machinesFor, canSite, roleLabel, usersByRole, ROLES };
+module.exports = { CATALOG, PERM_LIST, DEFAULTS, can, invalidate, ensureDefaults, seesAllSites, siteIds, siteFilter, sitesFor, machinesFor, canSite, roleLabel, usersByRole, ROLES, LOGIN_ROLES, roleOptions, MODULE_ACCESS, hasModule, setModules };

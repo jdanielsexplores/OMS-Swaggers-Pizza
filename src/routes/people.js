@@ -30,7 +30,7 @@ r.get('/users', requirePerm('users.manage'), (req, res) => {
   res.page('users', 'Staff', { p, users: p.rows, f, sites: db.all('SELECT id, name FROM sites ORDER BY name'), modules: db.val('SELECT COUNT(*) FROM training_modules WHERE active = 1') });
 });
 
-r.get('/users/new', requirePerm('users.manage'), (req, res) => res.page('user-form', 'Add staff member', { u: { role: 'sales_rep' }, userSites: [], sites: db.all('SELECT * FROM sites ORDER BY name') }));
+r.get('/users/new', requirePerm('users.manage'), (req, res) => res.page('user-form', 'Add staff member', { u: { role: 'sales_rep' }, roleOptions: access.roleOptions(req.user, 'sales_rep'), userSites: [], sites: db.all('SELECT * FROM sites ORDER BY name') }));
 
 r.post('/users', requirePerm('users.manage'), (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
@@ -66,6 +66,7 @@ r.get('/users/:id', (req, res) => {
     acks: db.all('SELECT * FROM acknowledgements WHERE user_id = ?', u.id),
     month: attendance.summary(u.id, today().slice(0, 8) + '01', today()),
     overrides: Object.fromEntries(db.all('SELECT perm, effect FROM user_permissions WHERE user_id = ?', u.id).map((x) => [x.perm, x.effect])),
+    roleOptions: access.roleOptions(req.user, u.role),
     CATALOG: access.CATALOG,
     roleHas: (perm) => !!db.get('SELECT 1 FROM role_permissions WHERE role = ? AND perm = ?', u.role, perm),
     canComp: access.can(req.user, 'users.compensation'),
@@ -74,7 +75,7 @@ r.get('/users/:id', (req, res) => {
 
 r.post('/users/:id', requirePerm('users.manage'), (req, res) => {
   const u = db.get('SELECT * FROM users WHERE id = ?', req.params.id);
-  if (u.role === 'owner' && req.user.role !== 'owner') { req.flash('error', 'Only the Owner can edit the Owner account.'); return res.back(); }
+  if (roleRank(u.role) >= roleRank(req.user.role) && req.user.role !== 'owner' && u.id !== req.user.id) { req.flash('error', 'You can only edit people with a role below your own.'); return res.back(); }
   if (req.body.role && roleRank(req.body.role) >= roleRank(req.user.role) && req.user.role !== 'owner') { req.flash('error', 'You cannot assign a role equal to or above your own.'); return res.back(); }
   const data = pick(req.body, ['name', 'phone', 'role', 'staff_no', 'emergency_contact', 'hired_on', 'username', 'work_start', 'work_end', 'geofence_mode']);
   if (data.username) data.username = String(data.username).trim().toLowerCase().replace(/[^a-z0-9._-]/g, '') || null;
@@ -105,7 +106,7 @@ r.post('/users/:id', requirePerm('users.manage'), (req, res) => {
 
 r.post('/users/:id/reset-password', requirePerm('users.manage'), (req, res) => {
   const u = db.get('SELECT * FROM users WHERE id = ?', req.params.id);
-  if (u.role === 'owner' && req.user.role !== 'owner') { req.flash('error', 'Only the Owner can reset the Owner password.'); return res.back(); }
+  if (roleRank(u.role) >= roleRank(req.user.role) && req.user.role !== 'owner' && u.id !== req.user.id) { req.flash('error', 'You can only reset passwords for people with a role below your own.'); return res.back(); }
   const temp = crypto.randomBytes(6).toString('base64url') + '7a';
   db.update('users', u.id, { password_hash: bcrypt.hashSync(temp, 11), must_change_password: 1, failed_logins: 0, locked_until: null });
   db.run("DELETE FROM sessions WHERE sess LIKE ?", `%"userId":${u.id}%`);

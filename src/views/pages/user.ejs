@@ -1,7 +1,7 @@
 <% const st = u.status || (u.active ? 'active' : 'inactive'); const days = String(u.work_days || '').split(','); %>
 <div class="page-head"><div style="display:flex;gap:16px;align-items:center"><div class="avatar lg"><%= u.name.split(' ').map(w => w[0]).slice(0,2).join('') %></div><div><h1><%= u.name %></h1><p><%= roleLabel(u.role) %> · <%= u.staff_no %> · <span class="mono"><%= u.username || '—' %></span> · <%= u.email %></p></div></div>
   <div class="actions"><%- badge(st) %><% if (can('users.manage')) { %><form method="post" action="/users/<%= u.id %>/reset-password" class="inline" data-confirm="Reset this person's password and sign them out?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn">Reset password</button></form><% } %></div></div>
-<div class="tabs"><a href="#overview" class="active">Overview</a><% if (can('users.manage')) { %><a href="#hr">Profile &amp; HR</a><% } %><% if (can('access.manage') && u.role !== 'owner') { %><a href="#access">Access</a><% } %><a href="#training">Training</a></div>
+<div class="tabs"><a href="#overview" class="active">Overview</a><% if (can('users.manage')) { %><a href="#hr">Profile &amp; HR</a><% } %><% if (can('access.manage') && !config.mvp && u.role !== 'owner') { %><a href="#access">Access</a><% } %><a href="#training">Training</a></div>
 
 <section id="overview">
 <div class="kpis">
@@ -21,7 +21,7 @@
   <div class="card"><h3>Profile &amp; status</h3><div class="form">
     <div class="form-row"><div><label>Name</label><input name="name" value="<%= u.name %>"></div><div><label>Username <span class="hint">(sign-in)</span></label><input name="username" value="<%= u.username || '' %>" autocapitalize="none"></div></div>
     <div class="form-row"><div><label>Phone</label><input name="phone" value="<%= u.phone || '' %>"></div><div><label>Staff no.</label><input name="staff_no" value="<%= u.staff_no || '' %>"></div><div><label>Start date</label><input type="date" name="hired_on" value="<%= u.hired_on || '' %>"></div></div>
-    <div class="form-row"><div><label>Role</label><select name="role" <%= u.id === user.id ? 'disabled' : '' %>><% for (const r of ['sales_rep','stock_staff','supervisor','technician','accounts','ops_manager','owner']) { %><option value="<%= r %>" <%= selected(u.role, r) %>><%= roleLabel(r) %></option><% } %></select></div>
+    <div class="form-row"><div><label>Role</label><select name="role" <%= u.id === user.id ? 'disabled' : '' %>><% for (const o of roleOptions) { %><option value="<%= o.value %>" <%= selected(u.role, o.value) %>><%= o.label %></option><% } %></select></div>
       <div><label>Status</label><select name="status" <%= u.id === user.id ? 'disabled' : '' %>><option value="active" <%= selected(st, 'active') %>>Active</option><option value="suspended" <%= selected(st, 'suspended') %>>Suspended (read-only)</option><option value="inactive" <%= selected(st, 'inactive') %>>Inactive (left — cannot sign in)</option></select></div></div>
     <div><label>Emergency contact</label><input name="emergency_contact" value="<%= u.emergency_contact || '' %>"></div>
     <div><label>Sites</label><div class="chips"><% for (const s of sites) { %><label class="check badge" style="padding:6px 10px"><input type="checkbox" name="sites" value="<%= s.id %>" <%= checked(userSites.includes(s.id)) %>> <%= s.name %></label><% } %></div></div>
@@ -45,7 +45,7 @@
 </section>
 <% } %>
 
-<% if (can('access.manage') && u.role !== 'owner') { %>
+<% if (can('access.manage') && !config.mvp && u.role !== 'owner') { %>
 <section id="access" style="margin-top:18px">
 <form method="post" action="/users/<%= u.id %>/permissions" class="card flush"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <div class="card-head"><div><h3>Access for <%= u.name.split(' ')[0] %></h3><p class="small muted" style="margin:4px 0 0">Starts from the <b><%= roleLabel(u.role) %></b> role. Use <b>Grant</b> or <b>Remove</b> to make an exception for this person only.</p></div><button class="btn primary">Save access</button></div>
