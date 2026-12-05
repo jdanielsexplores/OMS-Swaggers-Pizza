@@ -80,16 +80,22 @@ Alerts appear in-app; **Critical** alerts also go by email (SMTP) and SMS (webho
 
 One Railway service runs everything (pages, logic and the `/api/v1` machine API). SQLite, uploads and backups live on a Railway **volume** mounted at `/data`. Keep **one replica** — SQLite is a single-writer database.
 
+**Live:** project `swaggers-oms`, environment `production`, region Europe West (`ams`), https://swaggers-oms-production.up.railway.app
+
+The service and volume are defined in code in [`.railway/railway.ts`](.railway/railway.ts) (Dockerfile build, `/healthz` health check, restart on failure, one replica, 500 MB volume at `/data`). Variables are **not** in that file.
+
 ```bash
+npm install                        # includes the Railway SDK used by .railway/railway.ts
 railway login
-railway init                       # or: railway link   (existing project)
-railway up --detach                # first deploy creates the service
-railway volume add --mount-path /data
-railway variables --set NODE_ENV=production --set TZ_NAME=Africa/Accra --set CURRENCY=GHS \
-  --set DB_PATH=/data/swaggers.db --set UPLOAD_DIR=/data/uploads --set BACKUP_DIR=/data/backups \
-  --set SEED_DEMO=false --set OWNER_EMAIL=you@example.com --set RAILWAY_RUN_UID=0
-railway domain                     # free *.up.railway.app address → then set BASE_URL to it
+railway link                       # pick project swaggers-oms, environment production
+railway config plan                # preview infrastructure changes (safe, read-only)
+railway config apply               # apply them (asks before destructive changes)
+railway up --detach                # deploy the current folder
+railway logs --deployment          # read the latest deploy's log
 ```
+
+Variables already set on Railway (change with `railway variables --set KEY=value`):
+`NODE_ENV=production`, `TZ_NAME=Africa/Accra`, `CURRENCY=GHS`, `DB_PATH=/data/swaggers.db`, `UPLOAD_DIR=/data/uploads`, `BACKUP_DIR=/data/backups`, `SEED_DEMO=false`, `OWNER_EMAIL`, `BASE_URL`, `SESSION_SECRET`, `RAILWAY_RUN_UID=0`, and the `SMTP_*` settings below.
 
 - **Session secret:** `railway variables --set SESSION_SECRET=$(openssl rand -hex 32)`.
 - **Never set `SEED_PASSWORD` in production.** The first start prints the Owner's one-time password in the deploy log (`railway logs`); you must change it at first sign-in.
