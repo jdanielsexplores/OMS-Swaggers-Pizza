@@ -29,7 +29,7 @@ r.get('/users', requirePerm('users.manage'), (req, res) => {
   const p = paginate(req, `SELECT u.*, (SELECT group_concat(s.code, ', ') FROM user_sites us JOIN sites s ON s.id = us.site_id WHERE us.user_id = u.id) AS sites,
       (SELECT COUNT(*) FROM training_records tr WHERE tr.user_id = u.id AND tr.quiz_passed = 1) AS passed
     FROM users u WHERE ${where} ORDER BY u.active DESC, u.name`, params);
-  res.page('users', 'Staff', { p, users: p.rows, f, sites: db.all('SELECT id, name FROM sites ORDER BY name'), modules: db.val('SELECT COUNT(*) FROM training_modules WHERE active = 1') });
+  res.page('users', 'Staff', { p, users: p.rows, canManage: (u) => u.id === req.user.id || req.user.role === 'owner' || roleRank(u.role) < roleRank(req.user.role), f, sites: db.all('SELECT id, name FROM sites ORDER BY name'), modules: db.val('SELECT COUNT(*) FROM training_modules WHERE active = 1') });
 });
 
 r.get('/users/new', requirePerm('users.manage'), (req, res) => res.page('user-form', 'Add staff member', { u: { role: 'sales_rep' }, roleOptions: access.roleOptions(req.user, 'sales_rep'), userSites: [], sites: db.all('SELECT * FROM sites ORDER BY name') }));
@@ -81,7 +81,13 @@ r.post('/users/:id', requirePerm('users.manage'), (req, res) => {
   const u = db.get('SELECT * FROM users WHERE id = ?', req.params.id);
   if (roleRank(u.role) >= roleRank(req.user.role) && req.user.role !== 'owner' && u.id !== req.user.id) { req.flash('error', 'You can only edit people with a role below your own.'); return res.back(); }
   if (req.body.role && roleRank(req.body.role) >= roleRank(req.user.role) && req.user.role !== 'owner') { req.flash('error', 'You cannot assign a role equal to or above your own.'); return res.back(); }
+  const newEmail = String(req.body.email || '').trim().toLowerCase();
+  if (newEmail && newEmail !== u.email) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) { req.flash('error', 'That email address does not look right.'); return res.back(); }
+    if (db.get('SELECT 1 FROM users WHERE lower(email) = ? AND id != ?', newEmail, u.id)) { req.flash('error', 'That email already has an account.'); return res.back(); }
+  }
   const data = pick(req.body, ['name', 'phone', 'role', 'staff_no', 'emergency_contact', 'hired_on', 'username', 'work_start', 'work_end', 'geofence_mode']);
+  if (newEmail && newEmail !== u.email) data.email = newEmail;
   if (data.username) data.username = String(data.username).trim().toLowerCase().replace(/[^a-z0-9._-]/g, '') || null;
   if (data.username && db.get('SELECT 1 FROM users WHERE username = ? AND id != ?', data.username, u.id)) { req.flash('error', 'That username is taken.'); return res.back(); }
   data.work_days = [].concat(req.body.work_days || []).join(',');
@@ -106,6 +112,21 @@ r.post('/users/:id', requirePerm('users.manage'), (req, res) => {
   audit(req, 'user.updated', 'users', u.id, data);
   req.flash('success', 'Saved.');
   res.redirect(`/users/${u.id}`);
+});
+
+// Quick Deactivate / Reactivate from the staff list.
+r.post('/users/:id/status', requirePerm('users.manage'), (req, res) => {
+  const u = db.get('SELECT * FROM users WHERE id = ?', req.params.id);
+  if (!u) return res.redirect('/users');
+  if (u.id === req.user.id) { req.flash('error', 'You cannot deactivate your own account.'); return res.back('/users'); }
+  if (roleRank(u.role) >= roleRank(req.user.role) && req.user.role !== 'owner') { req.flash('error', 'You can only change people with a role below your own.'); return res.back('/users'); }
+  const status = req.body.status === 'active' ? 'active' : 'inactive';
+  db.update('users', u.id, { status, active: status === 'active' ? 1 : 0 });
+  if (status === 'inactive') db.run("DELETE FROM sessions WHERE sess LIKE ?", `%"userId":${u.id}%`);
+  security(req, 'user.status_changed', { userId: req.user.id, identifier: u.email, details: { from: u.status, to: status } });
+  audit(req, 'user.status_changed', 'users', u.id, { status });
+  req.flash('success', `${u.name} is now ${status === 'active' ? 'active again' : 'inactive and signed out'}.`);
+  res.back('/users');
 });
 
 r.post('/users/:id/reset-password', requirePerm('users.manage'), async (req, res) => {
