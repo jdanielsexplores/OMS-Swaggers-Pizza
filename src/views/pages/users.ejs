@@ -9,10 +9,17 @@
   <div class="fb-actions"><button class="btn primary sm">Filter</button><a class="btn sm" href="/users">Reset</a></div>
 </form>
 <div class="card flush"><div class="table-wrap"><table class="table responsive">
-  <thead><tr><th>Name</th><th>Role</th><th>Sites</th><th>Training</th><th>Cleared alone</th><th>Last sign-in</th><th>Status</th></tr></thead><tbody>
+  <thead><tr><th>Name</th><th>Role</th><th>Sites</th><th>Training</th><th>Cleared alone</th><th>Last sign-in</th><th>Status</th><th>Actions</th></tr></thead><tbody>
   <% for (const u of users) { %><tr style="<%= u.active ? '' : 'opacity:.5' %>">
     <td data-label="Name"><a href="/users/<%= u.id %>"><b><%= u.name %></b></a><div class="small muted"><%= u.staff_no %> · <%= u.email %></div></td>
     <td data-label="Role"><%= roleLabel(u.role) %></td><td data-label="Sites"><%= u.sites || (['owner','ops_manager','accounts'].includes(u.role) ? 'All' : '—') %></td>
     <td data-label="Training"><%= u.passed %>/<%= modules %></td><td data-label="Cleared"><%- u.cleared_to_work_alone ? badge('ok','Yes') : badge('pending','No') %></td>
-    <td data-label="Last sign-in" class="small"><%= u.last_login_at ? ago(u.last_login_at) : 'never' %></td><td data-label="Status"><%- badge(u.status || (u.active ? 'active' : 'inactive')) %><%- u.locked_until && u.locked_until > sqlNow() ? ' ' + badge('bad','Locked') : '' %></td></tr>
+    <td data-label="Last sign-in" class="small"><%= u.last_login_at ? ago(u.last_login_at) : 'never' %></td><td data-label="Status"><%- badge(u.status || (u.active ? 'active' : 'inactive')) %><%- u.locked_until && u.locked_until > sqlNow() ? ' ' + badge('bad','Locked') : '' %></td>
+    <td data-label="Actions" style="white-space:nowrap">
+      <% if (canManage(u)) { const inactive = (u.status || (u.active ? 'active' : 'inactive')) === 'inactive'; %>
+        <a class="btn sm" href="/users/<%= u.id %>#hr">Edit</a>
+        <form method="post" action="/users/<%= u.id %>/reset-password" class="inline" data-confirm="Email <%= u.name %> a new temporary password and sign them out?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn sm" title="Emails a new temporary password">Email new password</button></form>
+        <% if (u.id !== user.id) { %><form method="post" action="/users/<%= u.id %>/status" class="inline" data-confirm="<%= inactive ? 'Let ' + u.name + ' sign in again?' : 'Deactivate ' + u.name + '? They will be signed out and cannot sign in.' %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= inactive ? 'active' : 'inactive' %>"><button class="btn sm <%= inactive ? '' : 'danger' %>"><%= inactive ? 'Reactivate' : 'Deactivate' %></button></form><% } %>
+      <% } else { %><span class="muted small">—</span><% } %>
+    </td></tr>
   <% } %></tbody></table></div><% if (!users.length) { %><div class="empty">No staff match.</div><% } %><%- include('../partials/pager', { p }) %></div>

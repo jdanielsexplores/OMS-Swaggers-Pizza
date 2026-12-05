@@ -20,6 +20,7 @@
 <form method="post" action="/users/<%= u.id %>" class="grid g2"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <div class="card"><h3>Profile &amp; status</h3><div class="form">
     <div class="form-row"><div><label>Name</label><input name="name" value="<%= u.name %>"></div><div><label>Username <span class="hint">(sign-in)</span></label><input name="username" value="<%= u.username || '' %>" autocapitalize="none"></div></div>
+    <div><label>Email <span class="hint">(invites and alerts are sent here)</span></label><input type="email" name="email" value="<%= u.email || '' %>" autocapitalize="none"></div>
     <div class="form-row"><div><label>Phone</label><input name="phone" value="<%= u.phone || '' %>"></div><div><label>Staff no.</label><input name="staff_no" value="<%= u.staff_no || '' %>"></div><div><label>Start date</label><input type="date" name="hired_on" value="<%= u.hired_on || '' %>"></div></div>
     <div class="form-row"><div><label>Role</label><select name="role" <%= u.id === user.id ? 'disabled' : '' %>><% for (const o of roleOptions) { %><option value="<%= o.value %>" <%= selected(u.role, o.value) %>><%= o.label %></option><% } %></select></div>
       <div><label>Status</label><select name="status" <%= u.id === user.id ? 'disabled' : '' %>><option value="active" <%= selected(st, 'active') %>>Active</option><option value="suspended" <%= selected(st, 'suspended') %>>Suspended (read-only)</option><option value="inactive" <%= selected(st, 'inactive') %>>Inactive (left — cannot sign in)</option></select></div></div>
