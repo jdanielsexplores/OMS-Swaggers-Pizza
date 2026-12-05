@@ -83,6 +83,7 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   app.listen(config.port, () => {
     console.log(`Swaggers OMS running on ${config.baseUrl}`);
+    console.log(config.smtp ? `Email: on, via ${config.smtp.host} as ${config.smtp.from}` : 'Email: OFF (SMTP_HOST not set) — invites, resets and alerts will not be emailed');
     require('./services/scheduler').start();
   });
 }

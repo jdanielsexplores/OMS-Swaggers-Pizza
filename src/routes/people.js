@@ -5,10 +5,12 @@ const db = require('../db');
 const access = require('../services/access');
 const metrics = require('../services/metrics');
 const approvals = require('../services/approvals');
-const { notify } = require('../services/notify');
+const { notify, sendInvite } = require('../services/notify');
 const { audit, security } = require('../services/audit');
 const attendance = require('../services/attendance');
 const { requirePerm } = require('../middleware');
+// The role name the person picks on the sign-in page (Owner / Manager / Supervisor / Staff).
+const loginRoleName = (role) => access.LOGIN_ROLES.find((g) => g.roles.includes(role))?.label || '';
 const { today, addDays, nowTime, sqlNow, toNum, pick } = require('../lib/util');
 const { paginate, filters, F } = require('../lib/paging');
 
@@ -32,7 +34,7 @@ r.get('/users', requirePerm('users.manage'), (req, res) => {
 
 r.get('/users/new', requirePerm('users.manage'), (req, res) => res.page('user-form', 'Add staff member', { u: { role: 'sales_rep' }, roleOptions: access.roleOptions(req.user, 'sales_rep'), userSites: [], sites: db.all('SELECT * FROM sites ORDER BY name') }));
 
-r.post('/users', requirePerm('users.manage'), (req, res) => {
+r.post('/users', requirePerm('users.manage'), async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   if (roleRank(req.body.role) >= roleRank(req.user.role) && req.user.role !== 'owner') { req.flash('error', 'You cannot create a user with a role equal to or above your own.'); return res.back(); }
   if (db.get('SELECT 1 FROM users WHERE lower(email) = ?', email)) { req.flash('error', 'That email already has an account.'); return res.back(); }
@@ -47,7 +49,9 @@ r.post('/users', requirePerm('users.manage'), (req, res) => {
   });
   for (const s of [].concat(req.body.sites || [])) db.insert('user_sites', { user_id: id, site_id: Number(s) });
   audit(req, 'user.created', 'users', id, { email, role: req.body.role });
-  res.page('user-created', 'Staff member added', { name: req.body.name, email, temp });
+  const mail = await sendInvite({ name: req.body.name, email, roleName: loginRoleName(req.body.role), temp, invitedBy: req.user.name });
+  audit(req, mail.sent ? 'user.invite_emailed' : 'user.invite_email_failed', 'users', id, mail.sent ? { email } : { email, error: mail.error });
+  res.page('user-created', 'Staff member added', { name: req.body.name, email, temp, mail });
 });
 
 r.get('/users/:id', (req, res) => {
@@ -104,7 +108,7 @@ r.post('/users/:id', requirePerm('users.manage'), (req, res) => {
   res.redirect(`/users/${u.id}`);
 });
 
-r.post('/users/:id/reset-password', requirePerm('users.manage'), (req, res) => {
+r.post('/users/:id/reset-password', requirePerm('users.manage'), async (req, res) => {
   const u = db.get('SELECT * FROM users WHERE id = ?', req.params.id);
   if (roleRank(u.role) >= roleRank(req.user.role) && req.user.role !== 'owner' && u.id !== req.user.id) { req.flash('error', 'You can only reset passwords for people with a role below your own.'); return res.back(); }
   const temp = crypto.randomBytes(6).toString('base64url') + '7a';
@@ -112,7 +116,9 @@ r.post('/users/:id/reset-password', requirePerm('users.manage'), (req, res) => {
   db.run("DELETE FROM sessions WHERE sess LIKE ?", `%"userId":${u.id}%`);
   audit(req, 'user.password_reset', 'users', u.id);
   security(req, 'password.reset', { identifier: u.email });
-  res.page('user-created', 'Password reset', { name: u.name, email: u.email, temp, reset: true });
+  const mail = await sendInvite({ name: u.name, email: u.email, roleName: loginRoleName(u.role), temp, invitedBy: req.user.name, reset: true });
+  audit(req, mail.sent ? 'user.reset_emailed' : 'user.reset_email_failed', 'users', u.id, mail.sent ? {} : { error: mail.error });
+  res.page('user-created', 'Password reset', { name: u.name, email: u.email, temp, reset: true, mail });
 });
 
 // ── Roster ──
