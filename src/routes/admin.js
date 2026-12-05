@@ -106,6 +106,14 @@ r.post('/admin/settings', requirePerm('settings.manage'), (req, res) => {
   res.redirect('/admin');
 });
 
+r.post('/admin/test-email', requirePerm('settings.manage'), async (req, res) => {
+  try {
+    await require('../services/notify').sendTestEmail(req.user.email);
+    req.flash('success', `Test email sent to ${req.user.email}. Check the inbox (and spam).`);
+  } catch (e) { req.flash('error', `Test email failed: ${e.message}`); }
+  res.redirect('/admin');
+});
+
 r.post('/admin/backup', requirePerm('settings.manage'), (req, res) => {
   fs.mkdirSync(config.backupDir, { recursive: true });
   const file = `${config.backupDir}/swaggers-manual-${Date.now()}.db`;

@@ -76,7 +76,34 @@ Alerts appear in-app; **Critical** alerts also go by email (SMTP) and SMS (webho
 
 ---
 
-## Deploying to staff.swaggerspizza.com
+## Deploying on Railway (recommended)
+
+One Railway service runs everything (pages, logic and the `/api/v1` machine API). SQLite, uploads and backups live on a Railway **volume** mounted at `/data`. Keep **one replica** — SQLite is a single-writer database.
+
+**Live:** project `swaggers-oms`, environment `production`, region Europe West (`ams`), https://swaggers-oms-production.up.railway.app
+
+The service and volume are defined in code in [`.railway/railway.ts`](.railway/railway.ts) (Dockerfile build, `/healthz` health check, restart on failure, one replica, 500 MB volume at `/data`). Variables are **not** in that file.
+
+```bash
+npm install                        # includes the Railway SDK used by .railway/railway.ts
+railway login
+railway link                       # pick project swaggers-oms, environment production
+railway config plan                # preview infrastructure changes (safe, read-only)
+railway config apply               # apply them (asks before destructive changes)
+railway up --detach                # deploy the current folder
+railway logs --deployment          # read the latest deploy's log
+```
+
+Variables already set on Railway (change with `railway variables --set KEY=value`):
+`NODE_ENV=production`, `TZ_NAME=Africa/Accra`, `CURRENCY=GHS`, `DB_PATH=/data/swaggers.db`, `UPLOAD_DIR=/data/uploads`, `BACKUP_DIR=/data/backups`, `SEED_DEMO=false`, `OWNER_EMAIL`, `BASE_URL`, `SESSION_SECRET`, `RAILWAY_RUN_UID=0`, and the `SMTP_*` settings below.
+
+- **Session secret:** `railway variables --set SESSION_SECRET=$(openssl rand -hex 32)`.
+- **Never set `SEED_PASSWORD` in production.** The first start prints the Owner's one-time password in the deploy log (`railway logs`); you must change it at first sign-in.
+- **Email (Resend over SMTP):** `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, `SMTP_PASS=<Resend API key>`, `SMTP_FROM="Swaggers Pizza Ops <ops@yourdomain>"` (the domain must be verified in Resend).
+- `RAILWAY_RUN_UID=0` lets the app write to the volume (Railway mounts volumes as root).
+- Custom domain later: `railway domain staff.swaggerspizza.com`, add the CNAME Railway shows, then update `BASE_URL`.
+
+## Deploying to staff.swaggerspizza.com (own server)
 
 Any small Linux VPS works (1 vCPU / 1 GB RAM is plenty to start — e.g. DigitalOcean, Hetzner, AWS Lightsail).
 
