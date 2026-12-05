@@ -17,6 +17,7 @@ function request({ kind, title, details, amount, entity, entity_id, payload, req
     title: `Approval needed: ${title}`,
     body: amount ? money(amount) : details?.slice(0, 120),
     link: `/approvals/${id}`,
+    email: true,
   });
   return id;
 }
@@ -31,7 +32,7 @@ const handlers = {
   refund(a, approved, user) {
     if (!a.entity_id) return;
     db.update('refunds', a.entity_id, { status: approved ? 'approved' : 'rejected', approved_by: user.id, approved_at: sqlNow() });
-    if (approved) notify({ roles: ['accounts'] }, { level: 'info', title: 'Refund approved — ready to pay', body: a.title, link: '/customers/refunds' });
+    if (approved) notify({ roles: ['accounts'] }, { level: 'info', title: 'Refund approved — ready to pay', body: a.title, link: '/customers/refunds', email: true });
   },
   price_change(a, approved) {
     if (!approved || !a.payload) return;
@@ -78,7 +79,7 @@ function decide(id, approved, user, notes) {
     handlers[a.kind]?.(a, approved, user);
   });
   if (a.requested_by) {
-    notify({ users: [a.requested_by] }, { level: approved ? 'success' : 'warning', title: `${approved ? 'Approved' : 'Rejected'}: ${a.title}`, body: notes || '', link: `/approvals/${id}` });
+    notify({ users: [a.requested_by] }, { level: approved ? 'success' : 'warning', title: `${approved ? 'Approved' : 'Rejected'}: ${a.title}`, body: notes || '', link: `/approvals/${id}`, email: true });
   }
 }
 
