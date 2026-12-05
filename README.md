@@ -76,7 +76,28 @@ Alerts appear in-app; **Critical** alerts also go by email (SMTP) and SMS (webho
 
 ---
 
-## Deploying to staff.swaggerspizza.com
+## Deploying on Railway (recommended)
+
+One Railway service runs everything (pages, logic and the `/api/v1` machine API). SQLite, uploads and backups live on a Railway **volume** mounted at `/data`. Keep **one replica** — SQLite is a single-writer database.
+
+```bash
+railway login
+railway init                       # or: railway link   (existing project)
+railway up --detach                # first deploy creates the service
+railway volume add --mount-path /data
+railway variables --set NODE_ENV=production --set TZ_NAME=Africa/Accra --set CURRENCY=GHS \
+  --set DB_PATH=/data/swaggers.db --set UPLOAD_DIR=/data/uploads --set BACKUP_DIR=/data/backups \
+  --set SEED_DEMO=false --set OWNER_EMAIL=you@example.com --set RAILWAY_RUN_UID=0
+railway domain                     # free *.up.railway.app address → then set BASE_URL to it
+```
+
+- **Session secret:** `railway variables --set SESSION_SECRET=$(openssl rand -hex 32)`.
+- **Never set `SEED_PASSWORD` in production.** The first start prints the Owner's one-time password in the deploy log (`railway logs`); you must change it at first sign-in.
+- **Email (Resend over SMTP):** `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, `SMTP_PASS=<Resend API key>`, `SMTP_FROM="Swaggers Pizza Ops <ops@yourdomain>"` (the domain must be verified in Resend).
+- `RAILWAY_RUN_UID=0` lets the app write to the volume (Railway mounts volumes as root).
+- Custom domain later: `railway domain staff.swaggerspizza.com`, add the CNAME Railway shows, then update `BASE_URL`.
+
+## Deploying to staff.swaggerspizza.com (own server)
 
 Any small Linux VPS works (1 vCPU / 1 GB RAM is plenty to start — e.g. DigitalOcean, Hetzner, AWS Lightsail).
 

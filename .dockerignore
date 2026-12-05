@@ -1,0 +1,11 @@
+# Never ship local secrets, data or tooling into the image
+.env
+.env.*
+!.env.example
+data/
+node_modules/
+.git/
+.claude/
+*.log
+.DS_Store
+docs/
