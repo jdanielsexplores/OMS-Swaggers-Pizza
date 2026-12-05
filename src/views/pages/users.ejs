@@ -1,5 +1,5 @@
 <div class="page-head"><div><h1>Staff</h1><p>Every person has their own account and only sees the sites and functions their role needs.</p></div>
-  <div class="actions"><a class="btn" href="/leave">Leave requests</a><a class="btn primary" href="/users/new"><%- icon('plus') %>Add staff</a></div></div>
+  <div class="actions"><% if (enabled('/leave')) { %><a class="btn" href="/leave">Leave requests</a><% } %><a class="btn primary" href="/users/new"><%- icon('plus') %>Add staff</a></div></div>
 <form class="filterbar" method="get">
   <div><label>Search</label><input type="search" name="q" value="<%= f.q %>" placeholder="Name, username, staff no., phone"></div>
   <div><label>Role</label><select name="role"><option value="">Any</option><% for (const r of ['owner','ops_manager','supervisor','sales_rep','stock_staff','technician','accounts']) { %><option value="<%= r %>" <%= selected(f.role, r) %>><%= roleLabel(r) %></option><% } %></select></div>

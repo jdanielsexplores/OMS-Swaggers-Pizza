@@ -1,5 +1,5 @@
 <div class="page-head"><div><h1>Menu & prices</h1><p>Only the Owner (or a manager with written authority) approves flavours, prices and promotions (SOP-10). Price changes by managers go to the Owner automatically.</p></div></div>
-<% if (pending.length) { %><div class="callout">Waiting for approval: <%- pending.map(p => `<a href="/approvals/${p.id}">${esc(p.title)}</a>`).join(' · ') %></div><% } %>
+<% if (pending.length) { %><div class="callout"><b>Waiting for approval</b><% for (const a of pending) { %><div class="row-item"><div class="grow"><a href="/approvals/<%= a.id %>"><%= a.title %></a></div><%- include('../partials/decide', { a }) %></div><% } %></div><% } %>
 <% for (const p of products) { %>
 <form method="post" action="/admin/products/<%= p.id %>" class="card form" style="margin-bottom:12px"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <div class="card-head"><div class="product-tile"><% if (p.image) { %><img src="<%= p.image %>" alt="" style="width:64px;height:64px"><% } %><h3 style="margin:0"><%= p.name %> <span class="small muted mono"><%= p.sku %></span></h3></div><div class="actions"><%- p.approved ? badge('approved') : badge('pending','Awaiting approval') %><%- p.available ? badge('ok','On sale') : badge('closed','Unavailable') %></div></div>

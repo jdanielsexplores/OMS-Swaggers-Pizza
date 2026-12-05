@@ -1,5 +1,5 @@
 <div class="page-head"><div><h1>Roster</h1><p>Week of <%= fmtDate(start) %>. Opening target ~07:00; each site's approved hours are on its site page.</p></div>
-  <div class="actions"><a class="btn" href="?week=<%= addDays(start, -7) %>">← Prev</a><a class="btn" href="/roster">This week</a><a class="btn" href="?week=<%= addDays(start, 7) %>">Next →</a><a class="btn" href="/attendance">Attendance</a><a class="btn" href="/handover">Handovers</a><a class="btn" href="/leave">Leave</a></div></div>
+  <div class="actions"><a class="btn" href="?week=<%= addDays(start, -7) %>">← Prev</a><a class="btn" href="/roster">This week</a><a class="btn" href="?week=<%= addDays(start, 7) %>">Next →</a><a class="btn" href="/attendance">Attendance</a><a class="btn" href="/handover">Handovers</a><% if (enabled('/leave')) { %><a class="btn" href="/leave">Leave</a><% } %></div></div>
 <% for (const s of sites) { %>
 <div class="card flush" style="margin-bottom:14px"><div class="card-head"><h3><%= s.name %></h3><span class="small muted"><%= s.opening_time %>–<%= s.closing_time %></span></div>
   <div class="table-wrap"><table class="table"><thead><tr><% for (const d of days) { %><th style="<%= d === today() ? 'color:var(--brand-600)' : '' %>"><%= new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short' }) %> <%= d.slice(8) %></th><% } %></tr></thead>
